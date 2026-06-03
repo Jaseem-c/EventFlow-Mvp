@@ -115,3 +115,12 @@ data class BudgetItem(
     val spent: Double,
     val committed: Double
 )
+
+data class Expense(
+    val id: String,
+    val title: String,
+    val vendorName: String,
+    val category: String,
+    val amount: Double,
+    val date: String
+)

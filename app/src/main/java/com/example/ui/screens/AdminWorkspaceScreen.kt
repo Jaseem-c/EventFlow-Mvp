@@ -250,6 +250,31 @@ fun KycModerationView(viewModel: EventFlowViewModel) {
 fun PlatformLedgerView(viewModel: EventFlowViewModel) {
     val uiState by viewModel.uiState.collectAsState()
 
+    // 1. Live diagnostics state
+    var serverLatencyMock by remember { mutableStateOf(42) }
+    var systemStatusText by remember { mutableStateOf("HEALTHY • ALL CHANNELS ACTIVE") }
+    var isSystemTraceRunning by remember { mutableStateOf(false) }
+
+    // 2. SLA Compliance log
+    var complianceList by remember {
+        mutableStateOf(
+            listOf(
+                "Verify traditional caterer certificates (FSSAI) within 4h SLA" to true,
+                "Verify canopy layout fireproof safety reports (Decor vendors)" to false,
+                "Audit flagged suspicious review trace histories" to false
+            )
+        )
+    }
+
+    // 3. Flagged Review Moderation State
+    var flaggedReviews by remember {
+        mutableStateOf(
+            listOf(
+                SuspiciousReview("f_rv_1", "Raghav Prasad", "Terrible timing, never order again!", reason = "Review posted before event contract concluded (Potential client harassment model detected)")
+            )
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -266,7 +291,7 @@ fun PlatformLedgerView(viewModel: EventFlowViewModel) {
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("Liquid Escrow Total", fontSize = 11.sp, color = Color.Gray)
-                    Text("₹4,20,000", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = WarmOrange)
+                    Text("₹4,20,000", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = WarmOrange)
                     Text("100% Client-Funded", fontSize = 9.sp, color = Color.DarkGray)
                 }
             }
@@ -277,8 +302,171 @@ fun PlatformLedgerView(viewModel: EventFlowViewModel) {
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("Corporate Lane B2B", fontSize = 11.sp, color = Color.Gray)
-                    Text("₹15.8 Lakhs", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF2E7D32))
+                    Text("₹15.8 Lakhs", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF2E7D32))
                     Text("Tech Park Commissions", fontSize = 9.sp, color = Color.DarkGray)
+                }
+            }
+        }
+
+        // SECTION 1: SYSTEM DIAGNOSTIC MONITOR
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.SettingsSuggest, "Diagnostic Icon", tint = DeepViolet, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Administrative Diagnostics Monitor", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = DeepViolet)
+                }
+
+                Divider(color = Color.LightGray.copy(alpha = 0.3f))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("System Sync Latency:", fontSize = 10.sp, color = Color.Gray)
+                        Text("$serverLatencyMock ms (Gateway API Cochin)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Button(
+                        onClick = {
+                            serverLatencyMock = (15..95).random()
+                            if (serverLatencyMock > 80) {
+                                systemStatusText = "OVERLOAD DETECTED • BACKPLANE TRAFFIC HIGH"
+                            } else {
+                                systemStatusText = "HEALTHY • REGIONAL CLUSTERS OPERATIONAL"
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = DeepViolet),
+                        shape = RoundedCornerShape(4.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        modifier = Modifier.height(24.dp)
+                    ) {
+                        Text("Ping System Trace", fontSize = 9.sp, color = Color.White)
+                    }
+                }
+
+                Text(
+                    text = "Sync Health status: $systemStatusText",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (serverLatencyMock > 80) Color.Red else Color(0xFF2E7D32)
+                )
+            }
+        }
+
+        // SECTION 2: SLA COMPLIANCE AUDIT AUDITING DESK
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.FactCheck, "Audit", tint = WarmOrange, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Administrative Audit & SLA Desk", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = DeepViolet)
+                }
+
+                Divider(color = Color.LightGray.copy(alpha = 0.3f))
+
+                complianceList.forEachIndexed { idx, pair ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                complianceList = complianceList.mapIndexed { i, item ->
+                                    if (i == idx) Pair(item.first, !item.second) else item
+                                }
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (pair.second) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                            contentDescription = "Check",
+                            tint = if (pair.second) Color(0xFF2E7D32) else Color.Gray,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = pair.first,
+                            fontSize = 11.sp,
+                            color = if (pair.second) Color.Gray else Color.DarkGray
+                        )
+                    }
+                }
+            }
+        }
+
+        // SECTION 3: AI FRAUD SHIELD & REVIEW MODERATOR
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBEA)),
+            border = BorderStroke(1.dp, AccentGold.copy(alpha = 0.5f))
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Gavel, "Moderation", tint = WarmOrange, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Gemini AI Trust & Fraud Moderator Desk", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.DarkGray)
+                }
+
+                Divider(color = Color.LightGray.copy(alpha = 0.3f))
+
+                if (flaggedReviews.isEmpty()) {
+                    Text("No suspicious reviews flagged currently.", fontSize = 11.sp, color = Color.Gray)
+                } else {
+                    flaggedReviews.forEach { item ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Author: ${item.author}", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Badge(containerColor = Color.Red, contentColor = Color.White) {
+                                    Text("Suspicious", fontSize = 8.sp, modifier = Modifier.padding(2.dp))
+                                }
+                            }
+                            Text("\"${item.commentText}\"", fontSize = 11.sp, color = Color.Gray, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                            Text("Auto-Reason: ${item.reason}", fontSize = 10.sp, color = Color.DarkGray, fontWeight = FontWeight.SemiBold)
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = { 
+                                        flaggedReviews = flaggedReviews.filter { it.id != item.id }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                                    modifier = Modifier.height(24.dp).weight(1f),
+                                    shape = RoundedCornerShape(4.dp),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
+                                    Text("Approve / Dismiss", fontSize = 9.sp, color = Color.White)
+                                }
+
+                                Button(
+                                    onClick = { 
+                                        flaggedReviews = flaggedReviews.filter { it.id != item.id }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                                    modifier = Modifier.height(24.dp).weight(1f),
+                                    shape = RoundedCornerShape(4.dp),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
+                                    Text("Block & Purge", fontSize = 9.sp, color = Color.White)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -321,6 +509,14 @@ fun PlatformLedgerView(viewModel: EventFlowViewModel) {
         }
     }
 }
+
+// Support models
+data class SuspiciousReview(
+    val id: String,
+    val author: String,
+    val commentText: String,
+    val reason: String
+)
 
 @Composable
 fun SafeEscrowView(viewModel: EventFlowViewModel) {

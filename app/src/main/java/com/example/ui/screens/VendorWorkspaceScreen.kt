@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.EventFlowViewModel
@@ -108,19 +109,64 @@ fun VendorWorkspaceScreen(
 @Composable
 fun VendorDashboardView(viewModel: EventFlowViewModel) {
     val uiState by viewModel.uiState.collectAsState()
-    
-    // Simulate active Leads in memory to demonstrate high interaction.
+
+    // 1. Live Leads State (with AI Scorer analysis)
     var leadsList by remember {
         mutableStateOf(
             listOf(
-                MockLead("l_1", "Raghav Wedding Sadhya", "Catering", "Kochi", "₹2,70,000", "320 Guests", "Requires 4 dessert payasams"),
-                MockLead("l_2", "Siddharth Muhurtham Canopy", "Decor", "Bengaluru", "₹1,15,000", "150 Guests", "Traditional marigold & temple bells theme")
+                MockLead("l_1", "Raghav Wedding Sadhya Buffet", "Catering", "Kochi", "₹2,70,000", "320 Guests", "Requires 4 dessert payasams", leadScore = 96, scoreReason = "Highly matching portfolio, active budget allocated in escrow"),
+                MockLead("l_2", "Siddharth Muhurtham Canopy Setup", "Decor", "Bengaluru", "₹1,15,000", "150 Guests", "Traditional marigold & temple bells theme", leadScore = 84, scoreReason = "Within your operational radius, moderate calendar overlap")
             )
         )
     }
 
     var totalRevenue by remember { mutableStateOf(485000.0) }
     var upcomingCount by remember { mutableStateOf(4) }
+
+    // 2. Event Tracker Live state (Status flow and Deliverables tracker)
+    var trackerEvents by remember {
+        mutableStateOf(
+            listOf(
+                SlaEventTracker(
+                    "t_ev_1",
+                    "Aman & Priya's Sangeet Buffet",
+                    "June 15, 2026",
+                    "Preparation",
+                    "Staff Chef Anoop • Support: Prasad",
+                    listOf("Confirm traditional spices menu" to true, "Arrange fresh banana leaves" to false, "Secure serving table uniforms" to false)
+                ),
+                SlaEventTracker(
+                    "t_ev_2",
+                    "Grand Royal Marigold Reception",
+                    "July 02, 2026",
+                    "New Inquiry",
+                    "Staff Leader: Unassigned",
+                    listOf("Review floorplan layouts" to false, "Check stage lighting inventory" to false)
+                )
+            )
+        )
+    }
+
+    // 3. Availability Calendar State
+    val calendarDays = remember {
+        listOf("June 03 (Today)", "June 04", "June 05", "June 06", "June 07", "June 08", "June 09")
+    }
+    var selectedCalendarDay by remember { mutableStateOf("June 03 (Today)") }
+    var blockedDatesList by remember { mutableStateOf(setOf("June 05")) } // Seed one blocked date
+
+    // 4. Dynamic plate pricing AI suggestions slider/selector simulator
+    var aiSimulatorPlates by remember { mutableStateOf("250") }
+    var aiSimulatorBaseCost by remember { mutableStateOf("350") }
+    val recommendedPriceResult = remember(aiSimulatorPlates, aiSimulatorBaseCost) {
+        val platesVal = aiSimulatorPlates.toIntOrNull() ?: 100
+        val baseVal = aiSimulatorBaseCost.toDoubleOrNull() ?: 300.0
+        // Simple intelligent formula: More plates reduces cost slightly, high demand season adds premium
+        val rawRec = baseVal * (if (platesVal > 300) 0.9 else 1.0) * 1.15
+        Math.round(rawRec)
+    }
+
+    // 5. AI Growth Assistant Coach Dialog
+    var showAiAssistanceResponse by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -135,31 +181,106 @@ fun VendorDashboardView(viewModel: EventFlowViewModel) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Card(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1.5f),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Total Revenue", fontSize = 11.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("Total Verified Revenue", fontSize = 11.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text("₹${String.format("%,.0f", totalRevenue)}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DeepViolet)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("₹1,20,000 held in Escrow", fontSize = 9.sp, color = Color.DarkGray)
+                    Text("₹1,20,000 secured safe in Escrow", fontSize = 9.sp, color = Color.DarkGray)
                 }
             }
 
             Card(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1.2f),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Upcoming Jobs", fontSize = 11.sp, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                    Text("$upcomingCount Active", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = WarmOrange)
+                    Text("Upcoming Deliveries", fontSize = 11.sp, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                    Text("$upcomingCount Jobs", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = WarmOrange)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("Next scheduled: June 15", fontSize = 9.sp, color = Color.DarkGray)
+                    Text("Next check: June 15", fontSize = 9.sp, color = Color.DarkGray)
                 }
             }
         }
 
-        // Active Leads / Business Enquiries
+        // SECTION: AI VENDOR ASSIST GROWTH SUITE
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = AccentGold.copy(alpha = 0.08f)),
+            border = BorderStroke(1.dp, AccentGold.copy(alpha = 0.3f))
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.AutoAwesome, "Spark", tint = DeepViolet, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("AI Vendor Smart Assist Suite", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = DeepViolet)
+                }
+
+                Divider(color = Color.LightGray.copy(alpha = 0.3f))
+
+                // Smart pricing demand analyzer simulator
+                Text("Demand Pricing Suggester Tool", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = aiSimulatorPlates,
+                        onValueChange = { aiSimulatorPlates = it },
+                        label = { Text("Plate Count", fontSize = 10.sp) },
+                        modifier = Modifier.weight(1f).height(50.dp),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = aiSimulatorBaseCost,
+                        onValueChange = { aiSimulatorBaseCost = it },
+                        label = { Text("Raw Base Plate Rate", fontSize = 10.sp) },
+                        modifier = Modifier.weight(1.2f).height(50.dp),
+                        singleLine = true
+                    )
+                }
+
+                // AI Suggested pricing layout output
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Recommended Plate Tag Rate:", fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text("₹$recommendedPriceResult / Plate (15% High Demand Season markup applied)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DeepViolet)
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            showAiAssistanceResponse = "AI Business Analysis: Your rating is highly ranked (4.8★) in ${uiState.user.city}. Bookings peak during Nov-Dec wedding blocks. I recommend setting base prices at ₹430 for weddings but ₹390 for corporate lanes during weekdays to capture optimal volume."
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = DeepViolet),
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                        modifier = Modifier.height(28.dp)
+                    ) {
+                        Text("Get Marketing AI Coach Tips", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Button(
+                        onClick = {
+                            showAiAssistanceResponse = "AI Automatic Reply Template Generated:\n\"Hi, thank you for checking our premium solutions! Yes, the ₹2.7L package includes traditional brass cooking assemblies, full service cutlery, and is 100% compliant with FSSAI hygiene rules. We can easily customized to include 4 payasams!\""
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = WarmOrange),
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                        modifier = Modifier.height(28.dp)
+                    ) {
+                        Text("Generate AI Lead Reply", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // ACTIVE CLIENT LEADS SECTION (with Score)
         Text(
             text = "Active Client Leads",
             style = MaterialTheme.typography.titleMedium,
@@ -194,11 +315,21 @@ fun VendorDashboardView(viewModel: EventFlowViewModel) {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(lead.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DeepViolet)
+                            Text(lead.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DeepViolet)
                             Badge(containerColor = WarmOrange, contentColor = Color.White) {
-                                Text(lead.category, fontSize = 9.sp, modifier = Modifier.padding(4.dp))
+                                Text(lead.category, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
                             }
                         }
+
+                        // AI Lead Score Indicator
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AutoAwesome, "Intent Sparkler", tint = AccentGold, modifier = Modifier.size(12.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Gemini Lead Score: ", fontSize = 10.sp, color = Color.Gray)
+                            Text("${lead.leadScore}% Match", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (lead.leadScore > 90) Color(0xFF2E7D32) else WarmOrange)
+                        }
+                        Text("AI Reason: ${lead.scoreReason}", fontSize = 9.sp, color = Color.DarkGray, modifier = Modifier.padding(start = 16.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -255,6 +386,193 @@ fun VendorDashboardView(viewModel: EventFlowViewModel) {
                                 Text("Accept & Quote", fontSize = 12.sp)
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // SECTION: EVENT TRACKER (STATUS LOG & DELIVERY CHECKLIST)
+        Text(
+            text = "Operational Event Deliveries Tracker",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = DeepViolet
+        )
+
+        trackerEvents.forEach { ev ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(ev.eventName, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("Delivery Scheduled Date: ${ev.eventDate}", fontSize = 10.sp, color = Color.Gray)
+                        }
+
+                        // Cycle status dropdown simulation tag click
+                        val badgeColor = when (ev.status) {
+                            "Completed" -> Color(0xFFE8F5E9)
+                            "Preparation" -> Color(0xFFE8EAF6)
+                            else -> Color(0xFFFFECE0)
+                        }
+                        val textCol = when (ev.status) {
+                            "Completed" -> Color(0xFF2E7D32)
+                            "Preparation" -> Color(0xFF3F51B5)
+                            else -> Color(0xFFE65100)
+                        }
+
+                        Card(
+                            onClick = {
+                                val nextStatus = when (ev.status) {
+                                    "New Inquiry" -> "Proposal Sent"
+                                    "Proposal Sent" -> "Negotiation"
+                                    "Negotiation" -> "Confirmed"
+                                    "Confirmed" -> "Preparation"
+                                    "Preparation" -> "In Progress"
+                                    "In Progress" -> "Completed"
+                                    else -> "New Inquiry"
+                                }
+                                trackerEvents = trackerEvents.map { if (it.id == ev.id) it.copy(status = nextStatus) else it }
+                            },
+                            colors = CardDefaults.cardColors(containerColor = badgeColor)
+                        ) {
+                            Text(
+                                text = "${ev.status} ⚡ (Change)",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = textCol,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    // Assigned Staff crew tracker
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Group, "Workers", tint = DeepViolet, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Assigned Crew: ", fontSize = 10.sp, color = Color.Gray)
+                            Text(ev.assignedStaff, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DeepViolet)
+                        }
+
+                        Button(
+                            onClick = {
+                                val staffNext = when (ev.assignedStaff) {
+                                    "Staff Leader: Unassigned" -> "Staff Leader: Anoop Kumar"
+                                    "Staff Leader: Anoop Kumar" -> "Staff Cook: Devendra Nair • Helper: Prasad"
+                                    else -> "Staff Leader: Unassigned"
+                                }
+                                trackerEvents = trackerEvents.map { if (it.id == ev.id) it.copy(assignedStaff = staffNext) else it }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.outlineVariant),
+                            contentPadding = PaddingValues(horizontal = 6.dp),
+                            modifier = Modifier.height(20.dp),
+                            shape = RoundedCornerShape(4.dp)
+                        ) {
+                            Text("Allocate Crew", fontSize = 8.sp, color = Color.DarkGray, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Divider(color = Color.LightGray.copy(alpha = 0.3f))
+
+                    // Deliverables Checklist loop
+                    Text("Deliverables Checklist Progress:", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.Gray)
+                    ev.checklist.forEachIndexed { index, pair ->
+                        val isChecked = Pair(pair.first, pair.second)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable {
+                                val updatedChecklist = ev.checklist.mapIndexed { idx, item ->
+                                    if (idx == index) Pair(item.first, !item.second) else item
+                                }
+                                trackerEvents = trackerEvents.map { if (it.id == ev.id) it.copy(checklist = updatedChecklist) else it }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (pair.second) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                contentDescription = "Check state",
+                                tint = if (pair.second) Color(0xFF2E7D32) else Color.Gray,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = pair.first,
+                                fontSize = 11.sp,
+                                textDecoration = if (pair.second) TextDecoration.LineThrough else null,
+                                color = if (pair.second) Color.Gray else Color.DarkGray
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // SECTION: INTERACTIVE AVAILABILITY CALENDAR & BLOCKER
+        Text(
+            text = "Availability Calendar",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = DeepViolet
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Tap on a Date below to check or toggle operational availability slot status:", fontSize = 11.sp, color = Color.Gray)
+
+                // Calendar Horizontal row selection
+                HorizontalRowDays(
+                    days = calendarDays,
+                    selectedDay = selectedCalendarDay,
+                    onSelect = { selectedCalendarDay = it },
+                    blockedDays = blockedDatesList
+                )
+
+                // Selected date operations
+                val isCurrentlyBlocked = blockedDatesList.contains(selectedCalendarDay)
+                Row(
+                    modifier = Modifier.fillMaxWidth().background(Color.LightGray.copy(alpha = 0.15f), RoundedCornerShape(8.dp)).padding(10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("Slot Status for $selectedCalendarDay:", fontSize = 9.sp, color = Color.Gray)
+                        Text(
+                            text = if (isCurrentlyBlocked) "🔴 BLOCKED / FULLY RESERVED" else "🟢 AVAILABLE FOR NEW BOOKINGS",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isCurrentlyBlocked) Color.Red else Color(0xFF2E7D32)
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            blockedDatesList = if (isCurrentlyBlocked) {
+                                blockedDatesList - selectedCalendarDay
+                            } else {
+                                blockedDatesList + selectedCalendarDay
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = if (isCurrentlyBlocked) Color(0xFF2E7D32) else Color.Red),
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                        modifier = Modifier.height(28.dp)
+                    ) {
+                        Text(if (isCurrentlyBlocked) "Set Available Slot" else "Block Date Slot", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -325,7 +643,93 @@ fun VendorDashboardView(viewModel: EventFlowViewModel) {
             }
         }
     }
+
+    // Modal dialog to present AI assist guidelines template
+    showAiAssistanceResponse?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { showAiAssistanceResponse = null },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.AutoAwesome, "Spark", tint = AccentGold)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("AI Vendor Smart Assistant Output", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DeepViolet)
+                }
+            },
+            text = {
+                Text(msg, style = MaterialTheme.typography.bodyMedium, color = Color.DarkGray)
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showAiAssistanceResponse = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = DeepViolet)
+                ) {
+                    Text("Got It")
+                }
+            }
+        )
+    }
 }
+
+@Composable
+fun HorizontalRowDays(
+    days: List<String>,
+    selectedDay: String,
+    onSelect: (String) -> Unit,
+    blockedDays: Set<String>
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        days.take(4).forEach { day ->
+            val isSelected = selectedDay == day
+            val isBlocked = blockedDays.contains(day)
+            
+            val contCol = when {
+                isSelected -> DeepViolet
+                isBlocked -> Color(0xFFFFEBEE)
+                else -> Color.Transparent
+            }
+            val textCol = when {
+                isSelected -> Color.White
+                isBlocked -> Color.Red
+                else -> Color.DarkGray
+            }
+            val borderSt = if (isSelected) null else BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.6f))
+
+            Card(
+                onClick = { onSelect(day) },
+                border = borderSt,
+                colors = CardDefaults.cardColors(containerColor = contCol),
+                modifier = Modifier.weight(1f).height(50.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(day.replace(" (Today)", ""), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = textCol)
+                    if (isBlocked) {
+                        Text("BLOCKED", fontSize = 8.sp, color = Color.Red, fontWeight = FontWeight.ExtraBold)
+                    } else {
+                        Text("AVAIL", fontSize = 8.sp, color = if (isSelected) Color.White.copy(alpha = 0.8f) else Color(0xFF2E7D32))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Vendor operational tracking models
+data class SlaEventTracker(
+    val id: String,
+    val eventName: String,
+    val eventDate: String,
+    val status: String, // New Inquiry, Proposal Sent, Negotiation, Confirmed, Preparation, In Progress, Completed
+    val assignedStaff: String,
+    val checklist: List<Pair<String, Boolean>>
+)
+
 
 @Composable
 fun VendorCatalogView(viewModel: EventFlowViewModel) {
@@ -512,7 +916,9 @@ data class MockLead(
     val city: String,
     val value: String,
     val guests: String,
-    val notes: String
+    val notes: String,
+    val leadScore: Int = 80,
+    val scoreReason: String = "Balanced match"
 )
 
 data class MockReview(

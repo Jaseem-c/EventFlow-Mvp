@@ -31,7 +31,8 @@ data class UiState(
     val loyaltyPoints: Int = 100,
     val corporateBookings: List<CorporateBooking> = emptyList(),
     val selfVendors: List<Vendor> = emptyList(), // User's own registered vendor profiles
-    val kycRequests: List<KycRequest> = emptyList()
+    val kycRequests: List<KycRequest> = emptyList(),
+    val expenses: List<Expense> = emptyList()
 )
 
 data class CorporateBooking(
@@ -124,6 +125,33 @@ class EventFlowViewModel(application: Application) : AndroidViewModel(applicatio
             KycRequest("kyc_3", "Varnam Decorators", "Decor", "Bengaluru", 45000.0, "564319082345", "", "", "Pending")
         )
 
+        val defaultExpenses = listOf(
+            Expense(
+                id = "exp_1",
+                title = "Initial Advance Payment for Palace Ballroom",
+                vendorName = "The Grand Palace Ballroom & Gardens",
+                category = "Venue",
+                amount = 250000.0,
+                date = "2026-05-15"
+            ),
+            Expense(
+                id = "exp_2",
+                title = "Traditional Entrance Mandap Advance",
+                vendorName = "Varnam Decorators",
+                category = "Decor",
+                amount = 200000.0,
+                date = "2026-05-18"
+            ),
+            Expense(
+                id = "exp_3",
+                title = "Acharya Priest Dakshina Booking Token",
+                vendorName = "Acharya Narayana Shastri Gurukula Priests",
+                category = "Priest",
+                amount = 15000.0,
+                date = "2026-05-20"
+            )
+        )
+
         _uiState.value = UiState(
             user = defaultProfile,
             events = listOf(defaultEvent),
@@ -133,7 +161,8 @@ class EventFlowViewModel(application: Application) : AndroidViewModel(applicatio
             budgetAllocation = defaultBudget,
             savingsTips = defaultTips,
             loyaltyPoints = 150,
-            kycRequests = defaultKycRequests
+            kycRequests = defaultKycRequests,
+            expenses = defaultExpenses
         )
     }
 
@@ -425,6 +454,50 @@ class EventFlowViewModel(application: Application) : AndroidViewModel(applicatio
 
         _uiState.value = _uiState.value.copy(
             selfVendors = _uiState.value.selfVendors + newVendor
+        )
+    }
+
+    fun addExpense(title: String, category: String, vendorName: String, amount: Double, date: String) {
+        val newExpense = Expense(
+            id = "exp_${System.currentTimeMillis()}",
+            title = title,
+            vendorName = vendorName,
+            category = category,
+            amount = amount,
+            date = date
+        )
+        
+        // Also update spent on the corresponding BudgetItem in budgetAllocation
+        val updatedBudgets = _uiState.value.budgetAllocation.map { item ->
+            if (item.category.equals(category, ignoreCase = true)) {
+                item.copy(spent = item.spent + amount)
+            } else {
+                item
+            }
+        }
+        
+        _uiState.value = _uiState.value.copy(
+            expenses = _uiState.value.expenses + newExpense,
+            budgetAllocation = updatedBudgets
+        )
+    }
+    
+    fun deleteExpense(expenseId: String) {
+        val expense = _uiState.value.expenses.find { it.id == expenseId } ?: return
+        val updatedExpenses = _uiState.value.expenses.filter { it.id != expenseId }
+        
+        // Subtract from budget spent
+        val updatedBudgets = _uiState.value.budgetAllocation.map { item ->
+            if (item.category.equals(expense.category, ignoreCase = true)) {
+                item.copy(spent = (item.spent - expense.amount).coerceAtLeast(0.0))
+            } else {
+                item
+            }
+        }
+        
+        _uiState.value = _uiState.value.copy(
+            expenses = updatedExpenses,
+            budgetAllocation = updatedBudgets
         )
     }
 }
